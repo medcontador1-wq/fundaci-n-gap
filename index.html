@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Fundacion dedicada a transformar vidas y construir un futuro mejor para comunidades vulnerables. Unete a nuestra causa.">
+    <meta name="keywords" content="fundacion, ONG, donaciones, voluntariado, comunidad, ayuda social">
+    <meta name="author" content="Fundacion Esperanza Viva">
+    <title>Fundacion Esperanza Viva - Transformando Vidas</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Chart.js para graficos del panel admin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Google Identity Services (Sign In With Google) -->
+    <script src="https://accounts.google.com/gsi/client" async defer onload="initGoogleSignIn()"></script>
+
+    <!-- Firebase SDK (Auth: Google + Telefono) — respaldo si GIS no está configurado -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <!-- MSAL.js para autenticacion con Outlook/Microsoft -->
+    <script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Estilos locales -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- PAGE LOADER -->
+    <div id="page-loader">
+        <div class="loader-orb loader-orb-1"></div>
+        <div class="loader-orb loader-orb-2"></div>
+        <div class="loader-icon-wrap">&#127807;</div>
+        <div class="loader-brand">Fundación GAP</div>
+        <div class="loader-tagline">Transformando vidas</div>
+        <div class="loader-track"><div class="loader-fill"></div></div>
+        <div class="loader-dots">
+            <div class="loader-dot"></div>
+            <div class="loader-dot"></div>
+            <div class="loader-dot"></div>
+        </div>
+    </div>
+
+    <!-- Sidebar Overlay (Mobile) -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeLoginModal()" aria-label="Cerrar">
+                <i data-lucide="x" width="18" height="18"></i>
+            </button>
+
+            <div style="text-align:center; margin-bottom: 6px;">
+                <div style="width:48px;height:48px;background:var(--gradient-primary);border-radius:var(--radius-md);display:inline-flex;align-items:center;justify-content:center;font-size:1.3rem;margin-bottom:8px;">&#127793;</div>
+            </div>
+
+            <h2>Bienvenido</h2>
+            <p class="modal-subtitle">Inicia sesion para ser parte del cambio</p>
+
+            <div class="social-login-btns">
+                <button class="social-btn google" id="btnGoogleLogin" onclick="loginWithGoogle()">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    Continuar con Google
+                </button>
+
+                <button class="social-btn microsoft" id="btnMicrosoftLogin" onclick="loginWithMicrosoft()">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <rect fill="#F25022" x="1" y="1" width="10" height="10"/>
+                        <rect fill="#7FBA00" x="13" y="1" width="10" height="10"/>
+                        <rect fill="#00A4EF" x="1" y="13" width="10" height="10"/>
+                        <rect fill="#FFB900" x="13" y="13" width="10" height="10"/>
+                    </svg>
+                    Continuar con Outlook
+                </button>
+            </div>
+
+            <div class="divider"><span>o con tu telefono</span></div>
+
+            <div class="phone-login-form">
+                <div class="form-group">
+                    <label for="phoneNumber">Numero de telefono</label>
+                    <div class="phone-input-group">
+                        <input type="text" class="form-input country-code" value="+57" id="countryCode" placeholder="+57">
+                        <input type="tel" class="form-input" id="phoneNumber" placeholder="300 123 4567">
+                    </div>
+                </div>
+
+                <div id="recaptcha-container"></div>
+
+                <button class="btn btn-accent w-full" id="btnPhoneLogin" onclick="loginWithPhone()" style="margin-top: 8px;">
+                    <i data-lucide="smartphone" width="18" height="18"></i>
+                    Enviar codigo de verificacion
+                </button>
+
+                <div id="otpSection" class="hidden mt-2">
+                    <div class="form-group">
+                        <label for="otpCode">Codigo de verificacion</label>
+                        <input type="text" class="form-input" id="otpCode" placeholder="123456" maxlength="6">
+                    </div>
+                    <button class="btn btn-accent w-full" onclick="verifyOtp()">
+                        Verificar codigo
+                    </button>
+                </div>
+            </div>
+
+            <div class="divider"><span>o con correo y contraseña</span></div>
+
+            <div class="credentials-login-form">
+                <div class="form-group">
+                    <label for="usernameInput">Correo electrónico</label>
+                    <input type="email" class="form-input" id="usernameInput" placeholder="admin@fundacion.org">
+                </div>
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="passwordInput">Contraseña</label>
+                    <input type="password" class="form-input" id="passwordInput" placeholder="Contraseña">
+                </div>
+                <button class="btn btn-accent w-full" onclick="loginWithCredentials()" style="margin-top: 16px;">
+                    <i data-lucide="key" width="18" height="18"></i>
+                    Ingresar con credenciales
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP LAYOUT -->
+    <div class="app-layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="sidebar-logo-icon">&#127793;</div>
+                    <div class="sidebar-logo-text">
+                        <h2>Esperanza Viva</h2>
+                        <span>Fundacion</span>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="nav-section-title">Menu Principal</p>
+                <a class="nav-item active" data-page="inicio" onclick="navigateTo('inicio')">
+                    <i data-lucide="home" width="20" height="20"></i>
+                    Inicio
+                </a>
+                <a class="nav-item" data-page="quienes-somos" onclick="navigateTo('quienes-somos')">
+                    <i data-lucide="heart-handshake" width="20" height="20"></i>
+                    Quienes Somos
+                </a>
+                <a class="nav-item" data-page="labores" onclick="navigateTo('labores')">
+                    <i data-lucide="images" width="20" height="20"></i>
+                    Nuestras Labores
+                </a>
+                <a class="nav-item" data-page="donaciones" onclick="navigateTo('donaciones')">
+                    <i data-lucide="hand-coins" width="20" height="20"></i>
+                    Donaciones
+                </a>
+                <a class="nav-item" data-page="foro" onclick="navigateTo('foro')">
+                    <i data-lucide="message-circle" width="20" height="20"></i>
+                    Comunidad
+                    <span class="nav-badge" id="forumBadge" style="display:none;">0</span>
+                </a>
+
+                <p class="nav-section-title admin-only">Administracion</p>
+                <a class="nav-item admin-only" data-page="admin-dashboard" onclick="navigateTo('admin-dashboard')">
+                    <i data-lucide="layout-dashboard" width="20" height="20"></i>
+                    Dashboard
+                </a>
+                <a class="nav-item admin-only" data-page="admin-donantes" onclick="navigateTo('admin-donantes')">
+                    <i data-lucide="users" width="20" height="20"></i>
+                    Gestion Donantes
+                </a>
+                <a class="nav-item admin-only" data-page="admin-contenido" onclick="navigateTo('admin-contenido')">
+                    <i data-lucide="file-plus" width="20" height="20"></i>
+                    Gestion Contenido
+                </a>
+            </nav>
+
+            <div class="sidebar-user" id="sidebarUser">
+                <div id="sidebarLoginPrompt">
+                    <button class="btn btn-accent w-full btn-sm" onclick="openLoginModal()">
+                        <i data-lucide="log-in" width="16" height="16"></i>
+                        Iniciar sesion
+                    </button>
+                </div>
+                <div id="sidebarUserInfo" class="hidden">
+                    <div class="sidebar-user-info">
+                        <div class="user-avatar" id="userAvatarSidebar">?</div>
+                        <div class="user-details">
+                            <div class="name" id="userNameSidebar">Usuario</div>
+                            <div class="role" id="userRoleSidebar">Miembro</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-ghost w-full btn-sm mt-1" onclick="logout()" style="justify-content:center;color:rgba(255,255,255,0.6);">
+                        <i data-lucide="log-out" width="14" height="14"></i>
+                        Cerrar sesion
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+                        <i data-lucide="menu" width="22" height="22"></i>
+                    </button>
+                    <h1 class="page-title" id="pageTitle">Inicio</h1>
+                </div>
+                <div class="top-bar-right">
+                    <div id="topBarLoginBtn">
+                        <button class="btn-login-topbar" onclick="openLoginModal()">
+                            <i data-lucide="log-in" width="16" height="16"></i>
+                            Ingresar
+                        </button>
+                    </div>
+                    <div id="topBarUserAvatar" class="hidden">
+                        <div class="user-avatar" id="userAvatarTop" style="cursor:pointer;" onclick="toggleSidebar()">?</div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGINA: INICIO -->
+            <section class="page-section active" id="page-inicio">
+                <div class="hero-section">
+                    <div class="hero-bg"></div>
+                    <div class="hero-dots"></div>
+                    <div class="hero-content">
+                        <div class="hero-badge">
+                            <span class="dot"></span>
+                            Transformando vidas desde 2018
+                        </div>
+                        <h1>Construyendo un futuro con <span class="highlight">esperanza</span> para todos</h1>
+                        <p>Somos una fundacion comprometida con el bienestar de las comunidades mas vulnerables. Cada accion cuenta, cada donacion transforma una vida.</p>
+                        <div class="hero-actions">
+                            <button class="btn btn-primary btn-lg" onclick="navigateTo('donaciones')">
+                                <i data-lucide="heart" width="18" height="18"></i>
+                                Hacer una donacion
+                            </button>
+                            <button class="btn btn-secondary btn-lg" onclick="navigateTo('quienes-somos')">
+                                Conocer mas
+                                <i data-lucide="arrow-right" width="18" height="18"></i>
+                            </button>
+                        </div>
+                        <div class="hero-stats">
+                            <div class="hero-stat">
+                                <span class="number">500+</span>
+                                <span class="label">Familias beneficiadas</span>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="number">35</span>
+                                <span class="label">Proyectos realizados</span>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="number">120+</span>
+                                <span class="label">Voluntarios activos</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGINA: QUIENES SOMOS -->
+            <section class="page-section" id="page-quienes-somos">
+                <div class="about-hero">
+                    <div class="section-overline">
+                        <i data-lucide="heart-handshake" width="16" height="16"></i>
+                        Nuestra Historia
+                    </div>
+                    <h2>Mas que una fundacion, somos una familia</h2>
+                    <p>Nacimos del deseo genuino de transformar realidades, llevando esperanza a quienes mas lo necesitan.</p>
+                </div>
+
+                <div class="about-grid">
+                    <div class="about-card reveal reveal-delay-1">
+                        <div class="about-card-icon">
+                            <i data-lucide="sprout" width="28" height="28"></i>
+                        </div>
+                        <h3>Nuestro Origen</h3>
+                        <p>Fundacion Esperanza Viva nacio en 2018 de un grupo de voluntarios que veian la necesidad urgente de apoyar a comunidades vulnerables. Lo que comenzo como pequenas jornadas de ayuda, crecio hasta convertirse en un movimiento transformador que hoy impacta cientos de vidas.</p>
+                    </div>
+                    <div class="about-card reveal reveal-delay-2">
+                        <div class="about-card-icon">
+                            <i data-lucide="target" width="28" height="28"></i>
+                        </div>
+                        <h3>Nuestra Mision</h3>
+                        <p>Promover el desarrollo integral de comunidades vulnerables mediante programas de educacion, salud, alimentacion y empoderamiento social, generando oportunidades reales para un futuro digno y sostenible.</p>
+                    </div>
+                    <div class="about-card reveal reveal-delay-3">
+                        <div class="about-card-icon">
+                            <i data-lucide="eye" width="28" height="28"></i>
+                        </div>
+                        <h3>Nuestra Vision</h3>
+                        <p>Ser reconocidos como un referente de transformacion social en America Latina, construyendo comunidades autosuficientes donde cada persona tenga acceso a las herramientas para alcanzar su maximo potencial.</p>
+                    </div>
+                    <div class="about-card reveal reveal-delay-4">
+                        <div class="about-card-icon">
+                            <i data-lucide="gem" width="28" height="28"></i>
+                        </div>
+                        <h3>Nuestros Valores</h3>
+                        <p>Transparencia en cada accion, empatia con cada persona, compromiso inquebrantable con las comunidades, innovacion en nuestras soluciones y la firme creencia de que cada ser humano merece una vida digna.</p>
+                    </div>
+                </div>
+
+                <div style="text-align:center; margin-top:16px;">
+                    <div class="section-overline">
+                        <i data-lucide="milestone" width="16" height="16"></i>
+                        Linea del Tiempo
+                    </div>
+                    <h3 style="font-size:1.4rem; margin-bottom: 8px;">Nuestro Camino</h3>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="year">2018 &#8212; El Comienzo</div>
+                        <h4>Primera jornada de ayuda</h4>
+                        <p>Con solo 5 voluntarios y mucha determinacion, realizamos nuestra primera entrega de alimentos y kits escolares a 30 familias.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="year">2019 &#8212; Crecimiento</div>
+                        <h4>Constitucion legal y primer programa permanente</h4>
+                        <p>Nos constituimos legalmente como fundacion y lanzamos el programa "Educacion con Esperanza" beneficiando a 80 ninos.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="year">2020 &#8212; Resiliencia</div>
+                        <h4>Respuesta ante la pandemia</h4>
+                        <p>Adaptamos nuestros programas para llevar ayuda alimentaria y kits de bioseguridad a mas de 200 familias durante la crisis sanitaria.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="year">2022 &#8212; Expansion</div>
+                        <h4>Nuevos programas y alianzas</h4>
+                        <p>Expandimos nuestro alcance a 3 municipios, establecimos alianzas con empresas locales y lanzamos el programa de salud comunitaria.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="year">2024 &#8212; Presente</div>
+                        <h4>Impacto sostenible</h4>
+                        <p>Hoy contamos con mas de 120 voluntarios, hemos beneficiado a mas de 500 familias y seguimos creciendo con el apoyo de nuestra comunidad.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGINA: FEED DE LABORES -->
+            <section class="page-section" id="page-labores">
+                <div style="max-width:800px; margin-bottom:32px;">
+                    <div class="section-overline">
+                        <i data-lucide="images" width="16" height="16"></i>
+                        Evidencias
+                    </div>
+                    <h2 class="section-title">Nuestras Labores</h2>
+                    <p class="section-subtitle">Cada foto cuenta una historia de transformacion. Conoce el impacto real de tu apoyo en las comunidades.</p>
+                </div>
+
+                <div class="feed-grid" id="feedGrid">
+                    <div class="skeleton skeleton-card"></div>
+                    <div class="skeleton skeleton-card"></div>
+                    <div class="skeleton skeleton-card"></div>
+                </div>
+
+                <div class="empty-state hidden" id="feedEmpty">
+                    <div class="empty-icon">
+                        <i data-lucide="image-off" width="32" height="32"></i>
+                    </div>
+                    <h3>Sin publicaciones aun</h3>
+                    <p>Pronto compartiremos evidencias de nuestro trabajo. Vuelve pronto!</p>
+                </div>
+            </section>
+
+            <!-- PAGINA: DONACIONES -->
+            <section class="page-section" id="page-donaciones">
+                <div style="text-align:center; max-width:600px; margin:0 auto 36px;">
+                    <div class="section-overline">
+                        <i data-lucide="hand-coins" width="16" height="16"></i>
+                        Apoya la causa
+                    </div>
+                    <h2 class="section-title">Tu donacion cambia vidas</h2>
+                    <p class="section-subtitle">Cada aporte, sin importar su tamano, contribuye directamente al bienestar de familias que mas lo necesitan.</p>
+                </div>
+
+                <div class="donations-layout">
+                    <div class="donation-form-card">
+                        <h3>&#128154; Realizar una donacion</h3>
+                        <p class="subtitle">Completa el formulario para registrar tu aporte</p>
+
+                        <form id="donationForm" onsubmit="submitDonation(event)">
+                            <div class="form-group">
+                                <label for="donorName">Tu nombre completo</label>
+                                <input type="text" class="form-input" id="donorName" placeholder="Ingresa tu nombre" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="donorEmail">Correo electronico</label>
+                                <input type="email" class="form-input" id="donorEmail" placeholder="correo@ejemplo.com" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Selecciona un monto</label>
+                                <div class="amount-options">
+                                    <div class="amount-option" onclick="selectAmount(this, 20000)">$20.000</div>
+                                    <div class="amount-option" onclick="selectAmount(this, 50000)">$50.000</div>
+                                    <div class="amount-option selected" onclick="selectAmount(this, 100000)">$100.000</div>
+                                    <div class="amount-option" onclick="selectAmount(this, 200000)">$200.000</div>
+                                </div>
+                                <input type="number" class="form-input" id="donationAmount" placeholder="O ingresa otro monto" value="100000" min="1000">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="donationMethod">Metodo de pago</label>
+                                <select class="form-input" id="donationMethod" required>
+                                    <option value="">Selecciona un metodo</option>
+                                    <option value="transferencia">Transferencia bancaria</option>
+                                    <option value="nequi">Nequi</option>
+                                    <option value="daviplata">Daviplata</option>
+                                    <option value="efectivo">Efectivo</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="donationNote">Mensaje (opcional)</label>
+                                <textarea class="form-input" id="donationNote" placeholder="Deja un mensaje de apoyo..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-accent w-full btn-lg">
+                                <i data-lucide="heart" width="18" height="18"></i>
+                                Registrar mi donacion
+                            </button>
+                        </form>
+                    </div>
+
+                    <div>
+                        <div class="bank-info">
+                            <h3>
+                                <i data-lucide="landmark" width="20" height="20"></i>
+                                Informacion bancaria
+                            </h3>
+                            <div class="bank-detail">
+                                <div>
+                                    <div class="label">Banco</div>
+                                    <div class="value">Bancolombia</div>
+                                </div>
+                            </div>
+                            <div class="bank-detail">
+                                <div>
+                                    <div class="label">Tipo de cuenta</div>
+                                    <div class="value">Ahorros</div>
+                                </div>
+                            </div>
+                            <div class="bank-detail">
+                                <div>
+                                    <div class="label">Numero de cuenta</div>
+                                    <div class="value">123-456789-00</div>
+                                </div>
+                                <button class="copy-btn" onclick="copyToClipboard('12345678900')">Copiar</button>
+                            </div>
+                            <div class="bank-detail">
+                                <div>
+                                    <div class="label">Titular</div>
+                                    <div class="value">Fundacion Esperanza Viva</div>
+                                </div>
+                            </div>
+                            <div class="bank-detail">
+                                <div>
+                                    <div class="label">NIT</div>
+                                    <div class="value">900.123.456-7</div>
+                                </div>
+                                <button class="copy-btn" onclick="copyToClipboard('9001234567')">Copiar</button>
+                            </div>
+                            <div class="bank-detail">
+                                <div>
+                                    <div class="label">Nequi / Daviplata</div>
+                                    <div class="value">300 123 4567</div>
+                                </div>
+                                <button class="copy-btn" onclick="copyToClipboard('3001234567')">Copiar</button>
+                            </div>
+                        </div>
+
+                        <div class="impact-stats">
+                            <div class="impact-stat">
+                                <div class="icon">&#127890;</div>
+                                <div class="number">200+</div>
+                                <div class="label">Kits escolares</div>
+                            </div>
+                            <div class="impact-stat">
+                                <div class="icon">&#127869;</div>
+                                <div class="number">5,000+</div>
+                                <div class="label">Almuerzos entregados</div>
+                            </div>
+                            <div class="impact-stat">
+                                <div class="icon">&#127973;</div>
+                                <div class="number">300+</div>
+                                <div class="label">Consultas medicas</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGINA: FORO DE COMUNIDAD -->
+            <section class="page-section" id="page-foro">
+                <div style="max-width:800px; margin-bottom:32px;">
+                    <div class="section-overline">
+                        <i data-lucide="message-circle" width="16" height="16"></i>
+                        Comunidad
+                    </div>
+                    <h2 class="section-title">Foro de la comunidad</h2>
+                    <p class="section-subtitle">Comparte tu opinion, haz preguntas y conecta con otras personas que tambien quieren hacer la diferencia.</p>
+                </div>
+
+                <div class="forum-container">
+                    <div class="forum-compose" id="forumCompose">
+                        <div class="forum-compose-top">
+                            <div class="forum-compose-avatar" id="forumAvatar">?</div>
+                            <textarea id="forumTextarea" placeholder="Que quieres compartir con la comunidad?" onclick="requireLogin('comentar en el foro')"></textarea>
+                        </div>
+                        <div class="forum-compose-actions">
+                            <button class="btn btn-accent btn-sm" onclick="submitForumPost()">
+                                <i data-lucide="send" width="14" height="14"></i>
+                                Publicar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="forum-posts" id="forumPosts">
+                        <div class="skeleton skeleton-card" style="height:120px;"></div>
+                        <div class="skeleton skeleton-card" style="height:120px;"></div>
+                    </div>
+
+                    <div class="empty-state hidden" id="forumEmpty">
+                        <div class="empty-icon">
+                            <i data-lucide="message-circle-off" width="32" height="32"></i>
+                        </div>
+                        <h3>Se el primero en comentar</h3>
+                        <p>Inicia la conversacion compartiendo tus ideas o preguntas con la comunidad.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGINA: ADMIN DASHBOARD -->
+            <section class="page-section" id="page-admin-dashboard">
+                <div class="admin-header">
+                    <h2>&#128202; Panel de Administracion</h2>
+                    <p>Bienvenido al centro de control de la fundacion.</p>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon green">
+                            <i data-lucide="eye" width="24" height="24"></i>
+                        </div>
+                        <div class="metric-data">
+                            <div class="metric-value" id="metricVisits">0</div>
+                            <div class="metric-label">Visitas totales</div>
+                            <div class="metric-change up">&#8593; Activo</div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon orange">
+                            <i data-lucide="hand-coins" width="24" height="24"></i>
+                        </div>
+                        <div class="metric-data">
+                            <div class="metric-value" id="metricDonations">$0</div>
+                            <div class="metric-label">Total donaciones</div>
+                            <div class="metric-change up">&#8593; Creciendo</div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon blue">
+                            <i data-lucide="users" width="24" height="24"></i>
+                        </div>
+                        <div class="metric-data">
+                            <div class="metric-value" id="metricDonors">0</div>
+                            <div class="metric-label">Donantes unicos</div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon purple">
+                            <i data-lucide="message-circle" width="24" height="24"></i>
+                        </div>
+                        <div class="metric-data">
+                            <div class="metric-value" id="metricPosts">0</div>
+                            <div class="metric-label">Comentarios foro</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>
+                            <i data-lucide="trending-up" width="18" height="18" style="color:var(--primary-500);"></i>
+                            Donaciones por Mes
+                        </h3>
+                        <div class="chart-wrapper">
+                            <canvas id="donationsChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>
+                            <i data-lucide="pie-chart" width="18" height="18" style="color:var(--accent-500);"></i>
+                            Metodos de Pago
+                        </h3>
+                        <div class="chart-wrapper">
+                            <canvas id="methodsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGINA: ADMIN GESTION DE DONANTES -->
+            <section class="page-section" id="page-admin-donantes">
+                <div class="admin-header">
+                    <h2>&#128101; Gestion de Donantes</h2>
+                    <p>Registro completo de todas las donaciones recibidas.</p>
+                </div>
+
+                <div class="data-table-wrapper">
+                    <div class="data-table-header">
+                        <h3>Lista de donaciones</h3>
+                        <button class="btn btn-outline btn-sm" onclick="loadDonorsTable()">
+                            <i data-lucide="refresh-cw" width="14" height="14"></i>
+                            Actualizar
+                        </button>
+                    </div>
+                    <table class="data-table" id="donorsTable">
+                        <thead>
+                            <tr>
+                                <th>Donante</th>
+                                <th>Email</th>
+                                <th>Monto</th>
+                                <th>Metodo</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="donorsTableBody">
+                            <tr><td colspan="6" class="text-center" style="padding:40px;color:var(--text-tertiary);">Cargando donaciones...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PAGINA: ADMIN GESTION DE CONTENIDO -->
+            <section class="page-section" id="page-admin-contenido">
+                <div class="admin-header">
+                    <h2>&#128221; Gestion de Contenido</h2>
+                    <p>Publica nuevas noticias y modera el foro de la comunidad.</p>
+                </div>
+
+                <div class="admin-content-grid">
+                    <div class="admin-form-card">
+                        <h3>
+                            <i data-lucide="image-plus" width="20" height="20" style="color:var(--primary-500);"></i>
+                            Nueva Publicacion
+                        </h3>
+                        <form id="newPostForm" onsubmit="submitNewPost(event)">
+                            <div class="form-group">
+                                <label for="postTitle">Titulo de la publicacion</label>
+                                <input type="text" class="form-input" id="postTitle" placeholder="Ej: Jornada de entrega de kits escolares" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="postDescription">Descripcion</label>
+                                <textarea class="form-input" id="postDescription" placeholder="Describe la actividad realizada..." required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="postImageUrl">URL de imagen</label>
+                                <input type="url" class="form-input" id="postImageUrl" placeholder="https://ejemplo.com/imagen.jpg">
+                            </div>
+                            <div class="form-group">
+                                <label for="postDate">Fecha</label>
+                                <input type="date" class="form-input" id="postDate" required>
+                            </div>
+                            <button type="submit" class="btn btn-accent w-full">
+                                <i data-lucide="upload" width="16" height="16"></i>
+                                Publicar en el Feed
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="admin-form-card">
+                        <h3>
+                            <i data-lucide="shield-check" width="20" height="20" style="color:var(--accent-500);"></i>
+                            Moderacion del Foro
+                        </h3>
+                        <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:20px;">
+                            Los botones de "Eliminar" aparecen junto a cada comentario del foro cuando eres administrador. Tambien puedes gestionar los comentarios desde aqui.
+                        </p>
+                        <div id="adminForumList" style="max-height:400px;overflow-y:auto;">
+                        </div>
+                        <button class="btn btn-outline w-full mt-2" onclick="loadForumPostsAdmin()">
+                            <i data-lucide="refresh-cw" width="14" height="14"></i>
+                            Recargar comentarios
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Logica de la aplicacion -->
+    <script src="app.js"></script>
+</body>
+</html>
